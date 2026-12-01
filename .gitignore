@@ -1,0 +1,14 @@
+data/
+runs/
+renders/
+third_party/
+*.tfrecord
+*.mp4
+*.ply
+*.pt
+__pycache__/
+*.egg-info/
+.venv/
+assets/*.glb
+assets/*.obj
+!assets/README.md

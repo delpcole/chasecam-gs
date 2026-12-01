@@ -1,0 +1,5 @@
+# Stage 1 only (Linux x86-64, Python 3.10). TensorFlow 2.12 is pulled in by the Waymo package.
+waymo-open-dataset-tf-2-12-0==1.6.7
+opencv-python-headless==4.8.1.78
+pyyaml
+tqdm

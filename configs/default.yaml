@@ -1,0 +1,98 @@
+# Defaults tuned for an 8 GB GPU (RTX 4060 / 3070 class). Override anything with
+#   --set section.key=value
+# e.g.  python -m chasecam.train --scene data/scene --set train.max_steps=20000
+
+extract:
+  cameras: [FRONT, FRONT_LEFT, FRONT_RIGHT, SIDE_LEFT, SIDE_RIGHT]
+  downscale: 2              # 1920x1280 -> 960x640. Use 1 only with >=16 GB VRAM.
+  max_frames: 0             # 0 = whole segment (~199 frames = 20 s at 10 Hz)
+  lidar_every: 2            # accumulate LiDAR from every Nth frame for the init cloud
+  voxel_size: 0.12          # metres, init point cloud voxel grid
+  max_init_points: 1200000
+  sky_points: 30000
+  # A track counts as "dynamic" (masked out of the splat, re-inserted as a 3D model)
+  dynamic_min_displacement: 1.0   # metres travelled over the clip
+  dynamic_min_speed: 1.0          # m/s at any frame
+  always_dynamic_types: [TYPE_PEDESTRIAN, TYPE_CYCLIST]
+  mask_box_margin: 0.4      # metres added around boxes when building image masks
+  mask_dilate_px: 6
+
+train:
+  max_steps: 30000
+  sh_degree: 2              # 3 is nicer but costs VRAM
+  sh_degree_interval: 1000
+  ssim_lambda: 0.2
+  depth_lambda: 0.05        # LiDAR depth supervision; big help for novel (chase) views
+  scale_reg: 0.0
+  opacity_reg: 0.0
+  appearance: true          # per-camera affine colour correction (exposure differences)
+  packed: true
+  absgrad: false
+  scene_scale: auto         # or a number in metres
+  scene_scale_cap: 50.0
+  max_gaussians: 3500000    # stop densifying above this (8 GB safety valve)
+  refine_stop_iter: 15000
+  reset_every: 3000
+  checkpoint_every: 5000
+  preview_every: 2000
+  init_opacity: 0.1
+  lr:
+    means: 1.6e-4           # multiplied by scene_scale
+    scales: 5.0e-3
+    quats: 1.0e-3
+    opacities: 5.0e-2
+    sh0: 2.5e-3
+    shN: 1.25e-4
+    appearance: 1.0e-3
+
+render:
+  width: 1024               # 1024x576 is Difix's native resolution
+  height: 576
+  fov_x: 70.0
+  fps: 30
+  chase:
+    distance: 9.0           # metres behind the ego car
+    height: 3.2
+    lookahead: 8.0
+    target_height: 0.8
+    smooth_seconds: 1.0
+  ego:
+    dims: [4.70, 2.05, 1.60]      # Jaguar I-PACE-ish, length/width/height (m)
+    forward_offset: 1.40          # box centre ahead of the vehicle-frame origin (m)
+    model: ""                     # path to .glb/.obj; empty = procedural car
+    mesh_up: "+y"                 # axis conventions of your mesh file (glTF is +Y up)
+    mesh_forward: "+z"
+    color: [235, 235, 235]
+  actors:
+    models: []                    # list of .glb paths for other cars; empty = procedural
+    truck_models: []              # used for tracks longer than truck_min_length
+    truck_min_length: 6.5
+    mesh_up: "+y"
+    mesh_forward: "+z"
+    points_per_m2: 1600
+    max_points_per_actor: 90000
+    shadow: true
+  sun_dir: [0.35, 0.25, 0.9]      # world-frame direction *to* the sun (baked car shading)
+  ghost_prune:
+    enabled: true                 # delete splat Gaussians swept by moving cars
+    margin: 0.35
+    bottom_clearance: 0.2
+
+difix:
+  model: nvidia/difix_ref         # or nvidia/difix (no reference image)
+  prompt: "remove degradation"
+  timestep: 199                   # diffusion strength. Higher = stronger, more hallucination.
+  car_timestep: 0                 # >0 = 2nd, stronger pass blended only over car pixels
+  mask_feather_px: 9
+  dtype: fp32                     # fp16 halves VRAM; Difix authors test fp32
+
+seedvr2:
+  model: seedvr2_ema_3b-Q8_0.gguf
+  resolution: 1080
+  chunk_frames: 61                # must be 4n+1; smaller chunks = fewer crashes
+  overlap_frames: 8               # cross-faded between chunks
+  batch_size: 13                  # 4n+1
+  low_vram: true                  # block swap + CPU offload + tiled VAE
+
+video:
+  crf: 17

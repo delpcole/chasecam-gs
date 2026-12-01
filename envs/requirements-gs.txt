@@ -1,0 +1,9 @@
+# Stages 2,3,5,6. Install torch first (see scripts/setup_wsl.sh), then this file.
+gsplat==1.5.3
+numpy<2
+scipy
+trimesh[easy]
+pillow
+pyyaml
+tqdm
+pytest

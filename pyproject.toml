@@ -1,0 +1,13 @@
+[project]
+name = "chasecam-gs"
+version = "0.1.0"
+description = "Third-person 'chase cam' reconstruction of a Waymo drive with 3D Gaussian splatting"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = ["numpy", "pyyaml", "tqdm", "pillow"]
+
+[tool.setuptools.packages.find]
+include = ["chasecam*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
